@@ -1,6 +1,6 @@
 import { CanvasTexture, CapsuleGeometry, CylinderGeometry, EquirectangularReflectionMapping, Group, IcosahedronGeometry, SRGBColorSpace, SphereGeometry, TorusGeometry } from 'three'
 import type { Cargo } from '../sim/World.ts'
-import { Maker, ball, cloth, cord, hard, hem, lathe, seam, stuff } from './Props.ts'
+import { Maker, ball, cloth, cord, hard, hem, lathe, stuff } from './Props.ts'
 import { plain } from './Fabric.ts'
 
 /** How far what it's carrying hangs below it. */
@@ -57,8 +57,8 @@ const thread = () => cloth('cord', CREAM, 4, 0.12)
 /** Thick stitches over the edge, all round or only as far as the half on the left. */
 const rim = (from = 0) => [hem(1.5, 0, STITCHES, 0.21, 0.052, false, 0, from)]
 
-/** The alien in its bubble. It's having a nice time, until it isn't. */
-function rider(maker: Maker, shocked = false) {
+/** The alien under its glass. It's having a nice time, until it isn't. The glass is a dome on the saucer, and a `sealed` ball once it's off. */
+function rider(maker: Maker, shocked = false, sealed = false) {
   const green = cloth('felt', '#6fce4a', 2, 0.18), dark = hard('#0a0f22', 0.15), eye = shocked ? 1.22 : 1
   maker.add(green, stuff(ball(0.42, 26).scale(1, 1.1, 0.95), 0.015, 6).translate(0, 0.64, 0), ...[-1, 1].flatMap(s => [
     cord([[s * 0.13, 0.98, 0], [s * 0.2, 1.14, 0], [s * (shocked ? 0.24 : 0.33), shocked ? 1.27 : 1.22, 0.03]], 0.028), ball(0.068, 12).translate(s * (shocked ? 0.24 : 0.33), shocked ? 1.29 : 1.23, 0.03),
@@ -68,10 +68,10 @@ function rider(maker: Maker, shocked = false) {
   maker.add(hard('#ffffff', 0.3, 0, 0.7), ...[-1, 1].flatMap(s => [ball(0.036, 8).translate(s * 0.175 - 0.035, 0.775, 0.425), ball(0.018, 6).translate(s * 0.175 + 0.04, 0.64, 0.425)]))
   maker.add(dark, shocked ? new TorusGeometry(0.05, 0.022, 8, 16).translate(0, 0.44, 0.385) : cord([[-0.08, 0.47, 0.385], [0, 0.435, 0.4], [0.08, 0.47, 0.385]], 0.016))
   // A see-through shell with a highlight. Real refraction would mean drawing everything twice.
-  maker.add(plain('#dff8ff', { roughness: 0.06, transparent: true, opacity: 0.2, depthWrite: false, emissive: '#9fe4ff', emissiveIntensity: 0.12 }), new SphereGeometry(0.78, 34, 16, 0, TAU, 0, Math.PI / 2).scale(1, 1.36, 1).translate(0, 0.29, 0))
-  const shine = (from: number, long: number, thick: number) => cord(Array.from({ length: 7 }, (_, i) => { const a = from + long * i / 6; return [-0.66 * Math.cos(a), 0.31 + 0.95 * Math.sin(a), 0.36] as [number, number, number] }), thick)
+  maker.add(plain('#dff8ff', { roughness: 0.06, transparent: true, opacity: 0.2, depthWrite: false, emissive: '#9fe4ff', emissiveIntensity: 0.12 }), sealed ? ball(0.86, 40).translate(0, 0.62, 0) : new SphereGeometry(0.78, 34, 16, 0, TAU, 0, Math.PI / 2).scale(1, 1.36, 1).translate(0, 0.29, 0))
+  const shine = (from: number, long: number, thick: number) => cord(Array.from({ length: 7 }, (_, i) => { const a = from + long * i / 6; return (sealed ? [-0.76 * Math.cos(a - 0.3), 0.62 + 0.76 * Math.sin(a - 0.3), 0.36] : [-0.66 * Math.cos(a), 0.31 + 0.95 * Math.sin(a), 0.36]) as [number, number, number] }), thick)
   maker.add(plain('#ffffff', { transparent: true, opacity: 0.75, depthWrite: false, emissive: '#ffffff', emissiveIntensity: 0.6 }), shine(0.5, 0.55, 0.034), shine(1.2, 0.1, 0.03))
-  return maker.add(thread(), new TorusGeometry(0.79, 0.06, 9, 40).rotateX(Math.PI / 2).translate(0, 0.31, 0))
+  return sealed ? maker : maker.add(thread(), new TorusGeometry(0.79, 0.06, 9, 40).rotateX(Math.PI / 2).translate(0, 0.31, 0))
 }
 const whole = once(() => rider(new Maker().add(polished(), lathe(LID, 48), lathe(BASE, 48)).add(cloth('felt', '#c33d52', 1.5), new TorusGeometry(1.5, 0.045, 8, 52).rotateX(Math.PI / 2)).add(thread(), ...rim())).build())
 /** Half the seam has gone, the lid is up on one side, and the stuffing is coming out. */
@@ -97,10 +97,10 @@ export function saucer(kind: Cargo, hover: boolean): Group {
 
 const lid = once(() => new Maker().add(polished(), lathe(LID, 40)).add(thread(), hem(1.46, 0.02, 9, 0.15, 0.05, false, 0.5)).build())
 const base = once(() => new Maker().add(polished(), lathe(BASE, 40)).add(cloth('felt', '#c33d52', 1.5), new TorusGeometry(1.49, 0.045, 8, 44).rotateX(Math.PI / 2)).build())
-const bubble = once(() => rider(new Maker().add(cloth('felt', '#6fce4a', 2, 0.18), new CapsuleGeometry(0.2, 0.2, 4, 12).translate(0, 0.2, 0)).add(cloth('felt', CREAM, 2), seam([[-0.6, 0.31, 0.5], [0, 0.27, 0.78], [0.6, 0.31, 0.5]], 0.2, 0.03)), true).build())
+const bubble = once(() => rider(new Maker().add(cloth('felt', '#6fce4a', 2, 0.18), new CapsuleGeometry(0.2, 0.2, 4, 12).translate(0, 0.2, 0)), true, true).build())
 /** How many can be coming apart at once, and how long each takes. */
 const WRECKS = 8, LAST = 1.9
-/** Nothing is blown up: the seam goes, two plates fall apart, and the dome floats off with a surprised alien in it. */
+/** Nothing is blown up: the seam goes, two plates fall apart, and the glass floats off as a whole bubble with a surprised alien sealed inside. */
 export class Wrecks {
   readonly root = new Group()
   private list = Array.from({ length: WRECKS }, (_, i) => { const parts = [lid().clone(), base().clone(), bubble().clone()]; this.root.add(...parts); return { parts, x: 0, y: 0, vx: 0, vy: 0, age: LAST, phase: i } })
@@ -112,13 +112,13 @@ export class Wrecks {
   update(dt: number) {
     for (const w of this.list) {
       w.age += dt
-      const t = w.age, left = t < LAST, size = Math.min(1, (LAST - t) * 3), [top, bottom, dome] = w.parts as [Group, Group, Group]
+      const t = w.age, left = t < LAST, size = Math.min(1, (LAST - t) * 3), [top, bottom, glass] = w.parts as [Group, Group, Group]
       for (const p of w.parts) { p.visible = left; if (left) p.scale.setScalar(Math.max(0.001, size)) }
       if (!left) continue
       const x = w.x + w.vx * t * 0.6, y = w.y + w.vy * t * 0.6
       top.position.set(x - 2.6 * t, y + 3.4 * t - 4 * t * t, 0.8 * t); top.rotation.set(1.6 * t, 0, 2.6 * t)
       bottom.position.set(x + 2.2 * t, y - 1.8 * t - 4 * t * t, 0.6 * t); bottom.rotation.set(-1.2 * t, 0, -2.2 * t)
-      dome.position.set(x + 0.3 * Math.sin(t * 4 + w.phase), y + 0.1 + 2.9 * t, 0.9); dome.rotation.set(0.15, 0, 0.25 * Math.sin(t * 5 + w.phase))
+      glass.position.set(x + 0.3 * Math.sin(t * 4 + w.phase), y + 0.1 + 2.9 * t, 0.9); glass.rotation.set(0.15, 0, 0.25 * Math.sin(t * 5 + w.phase))
     }
   }
 }
