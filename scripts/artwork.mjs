@@ -53,22 +53,22 @@ try {
   await shot('brand/icon.png', { x: 0, y: 0, width: 512, height: 512, scale: 1 })
   for (const [name, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) execFileSync('sips', ['-z', size, size, join(ROOT, 'brand/icon.png'), '--out', join(ROOT, `public/assets/ui/${name}.png`)])
 
-  // The social card: the opening screen, just after take-off, with somebody in the way.
+  // The social card: the opening screen, just after take-off.
   await open('?turn=right', 1200, 630, 1)
   await run(`(() => {
     const tick = game.tick.bind(game); game.tick = () => {}; game.launch(); game.effects.clear()
     for (let i = 0; i < 24; i++) { if (i === 6) game.effects.clear(); tick(1 / 60) }
     // From pixels on the card to places on the strip.
     const { run } = game, { camera } = game.stage, k = game.input.scale, along = x => camera.position.x + (x - 600) * k, across = y => camera.position.y + (315 - y) * k
-    run.saucers = [{ sort: 'saucer', at: 0, id: 1, along: along(872), across: across(556), line: across(556), sway: 0, phase: 0, speed: 0, cargo: 'none', hover: false, size: 1.5, open: false, waited: 0, aim: 0 }]
+    run.saucers = []
     run.shots = [{ id: 1, along: along(520), across: across(322) }]
     // Earth is held back a little, so that it's still at the edge of the card.
     const update = game.space.update.bind(game.space); game.space.update = o => update({ ...o, distance: 1.9 })
     game.hold = 9; tick(0); document.querySelectorAll('#hud, .top').forEach(e => e.style.visibility = 'hidden'); game.rocket.feel('happy'); game.stage.render(1)
     const logo = document.querySelector('.logo').cloneNode(); logo.className = ''
-    logo.style.cssText = 'position:absolute;z-index:8;right:36px;top:22px;width:620px;height:auto;filter:drop-shadow(0 8px 14px rgb(4 14 22 / 0.55))'
+    logo.style.cssText = 'position:absolute;z-index:8;right:36px;top:76px;width:640px;height:auto;filter:drop-shadow(0 8px 14px rgb(4 14 22 / 0.55))'
     const line = document.createElement('p'); line.textContent = 'Sew long, aliens.'
-    line.style.cssText = 'position:absolute;z-index:8;right:36px;top:398px;width:620px;margin:0;text-align:center;color:#fff;font-size:56px;font-weight:800;text-shadow:0 3px 0 rgb(8 26 38 / 0.8),0 0 18px rgb(4 14 22 / 0.8)'
+    line.style.cssText = 'position:absolute;z-index:8;right:36px;top:476px;width:640px;margin:0;text-align:center;color:#fff;font-size:42px;font-weight:800;text-shadow:0 3px 0 rgb(8 26 38 / 0.8),0 0 18px rgb(4 14 22 / 0.8)'
     game.app.append(logo, line)
   })()`)
   await sleep(300)

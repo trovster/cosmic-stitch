@@ -140,11 +140,10 @@ def flat(points, z, depth, soft, material):
 
 def letter(char, size, x, y, spin, color):
     at = Vector((x, y, 0))
-    if char == 'M':  # its corners are too sharp to grow, so its backing is cut by hand
-        w, h = width(char, size) / 2 + 0.17, size * 0.57 + 0.17
-        flat([(at + Matrix.Rotation(spin, 3, 'Z') @ Vector((x, y, 0)))[:2] for x, y in ((-w, -0.2), (w, -0.2), (w * 0.97, h), (-w * 0.97, h))], -0.16, 0.05, 0.07, backing)
-    else:
-        text(char, size, 0.14, 0.05, 0.07, spin, at + Vector((0, 0, -0.16)), backing)
+    # An M's corners are too sharp for Blender to grow, so its backing is many of them in a ring.
+    ring = [(0.14 * math.cos(k * math.tau / 24), 0.14 * math.sin(k * math.tau / 24)) for k in range(24)] if char == 'M' else [(0, 0)]
+    for k, (dx, dy) in enumerate(ring):
+        text(char, size, 0 if char == 'M' else 0.14, 0.05, 0.07, spin, at + Vector((dx, dy, -0.16 - k * 0.0004)), backing)
     text(char, size, -0.045, 0.07, 0.1, spin, at + Vector((0, 0, 0.12)), felt(color))
     line = text(char, size, -0.05, 0, 0, spin, at)
     points = outline(line); bpy.data.objects.remove(line)
