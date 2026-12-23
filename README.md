@@ -1,5 +1,7 @@
 # Cosmic Stitch: The Little Lander Strikes Back
 
+![Cosmic Stitch: The Little Lander Strikes Back. Sew long, aliens.](public/assets/img/og-image.jpg)
+
 > **Sew long, aliens.**
 
 An endless space shooter, built with three.js. Thimble, the small knitted rocket from [Rocket Hop](https://rocket-hop.games.trovster.com/), takes off from a felt Earth with one tank of fuel and a tin of buttons to fire. It flies up on a tall screen and right on a wide one.

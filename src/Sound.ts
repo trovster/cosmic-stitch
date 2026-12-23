@@ -79,6 +79,11 @@ export class Sound {
     if (row) { const f = [523, 587, 659, 784, 1047][row - 1]!; this.hit(f, 0.28, 0.2, 'triangle', f, 0.03) }
     if (row === 5) [1319, 1568, 2093].forEach((f, i) => this.hit(f, 0.4, 0.1, 'triangle', f, 0.12 + i * 0.06))
   }
+  /** A button bounces off a bigger one. */
+  clack() { this.tick(1200, 0.2); this.tick(860, 0.16, 0.05); this.tick(980, 0.08, 0.11) }
+  /** A hovering saucer has seen you. */
+  warn() { for (const wait of [0, 0.16, 0.32]) this.hit(740, 0.1, 0.13, 'square', 880, wait) }
+  pins() { this.swish(3400, 1500, 0.16, 0.6, 2); for (let i = 0; i < 3; i++) this.hit(2100 - i * 200, 0.16, 0.08, 'sine', 1200, i * 0.03) }
   miss() { this.hit(210, 0.12, 0.1, 'triangle', 150) }
   /** A sewing machine, flat out. */
   stitch() {

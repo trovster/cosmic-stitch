@@ -77,6 +77,8 @@ export class Effects {
   }
   /** Buttons spill out. */
   spill({ x, y }: Spot, count: number) { for (let i = 0; i < count; i++) { const a = Math.random() * 7, v = 4 + Math.random() * 6; this.buttons.add(any(['#ffc531', '#fdf3dd', '#6cc5f0']), { x, y, z: 0.9, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1 + Math.random() * 3, life: 0.7, size: 0.7 + Math.random() * 0.6 }) } }
+  /** A button bounces off something solid. */
+  bounce({ x, y }: Spot, way: Spot) { this.buttons.add(any(['#ffc531', '#fdf3dd', '#6cc5f0']), { x, y, z: 0.6, vx: -way.x * 9 + (Math.random() - 0.5) * 9, vy: -way.y * 9 + (Math.random() - 0.5) * 9, vz: 3, life: 0.7, size: 1.2 }) }
   sparkle({ x, y }: Spot, color: string, count = 10) { for (let i = 0; i < count; i++) { const a = i / count * 6.28, v = 6 + Math.random() * 3; this.scraps.add(color, { x, y, z: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4 + Math.random() * 0.2, size: 0.4 }) } }
   /** The Cosmic Stitch: a zigzag from Thimble's nose, off the end of the picture. */
   stitch({ x, y }: Spot, way: Spot) {

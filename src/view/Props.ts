@@ -28,12 +28,12 @@ export const lathe = (points: [number, number][], around = 28) => new LatheGeome
 export function cord(points: [number, number, number][], r: number, closed = false, steps = points.length * 8) {
   return new TubeGeometry(new CatmullRomCurve3(points.map(p => new Vector3(...p)), closed), steps, r, 7, closed)
 }
-/** A ring of stitches round a circle that lies flat, each standing up like blanket stitch or lying along it. */
-export function hem(r: number, y: number, count: number, length: number, thick: number, lie = false, tilt = 0) {
-  return mergeGeometries(Array.from({ length: count }, (_, i) => {
+/** A ring of stitches round a circle that lies flat, each standing up like blanket stitch or lying along it. It starts at the front and goes round to the right, and `from` leaves the first ones out. */
+export function hem(r: number, y: number, count: number, length: number, thick: number, lie = false, tilt = 0, from = 0) {
+  return mergeGeometries(Array.from({ length: count - from }, (_, n) => {
     const g = new CapsuleGeometry(thick, length, 2, 5)
     if (lie) g.rotateZ(Math.PI / 2); else g.rotateX(tilt)
-    return g.translate(0, y, r).rotateY((i / count) * TAU)
+    return g.translate(0, y, r).rotateY(((n + from) / count) * TAU)
   }))!
 }
 
@@ -67,7 +67,7 @@ export class Maker {
     const group = new Group()
     for (const [material, shapes] of this.parts) {
       const mesh = new Mesh(mergeGeometries(shapes)!, material)
-      mesh.castShadow = mesh.receiveShadow = shadow
+      mesh.castShadow = mesh.receiveShadow = shadow && !material.transparent // glass has no shadow
       mesh.frustumCulled = false
       group.add(mesh)
     }

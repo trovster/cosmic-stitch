@@ -7,13 +7,14 @@ import { readBest, readMuted, saveBest, saveMuted } from '../Storage.ts'
 import { lerp, smooth } from '../sim/Noise.ts'
 import { NOSE, Run, START, STEP, TUNE } from '../sim/Run.ts'
 import type { End, Event } from '../sim/Run.ts'
-import { LONG, PACE, WIDE } from '../sim/World.ts'
+import { LONG, PACE, WIDE, track } from '../sim/World.ts'
 import { Effects } from './Effects.ts'
 import { loadFabrics } from './Fabric.ts'
 import { Maker, cloth, cut, hard, lathe, seam } from './Props.ts'
 import { Rocket } from './Rocket.ts'
 import type { Mood } from './Rocket.ts'
-import { DROP, cargo, saucer, shot } from './Saucer.ts'
+import { DROP, Wrecks, cargo, coat, pin, saucer, shot } from './Saucer.ts'
+import type { Ship } from './Saucer.ts'
 import { GROUND, Space } from './Space.ts'
 import { Stage } from './Stage.ts'
 import { tilt, toScreen, wayFor } from './Turn.ts'
@@ -46,6 +47,7 @@ export class Game {
     loadFabrics(manager)
     const space = new Space(manager)
     await loaded
+    space.furnish()
     const game = new Game(app, space)
     await game.stage.renderer.compileAsync(game.stage.scene, game.stage.camera)
     progress(1)
@@ -60,6 +62,7 @@ export class Game {
   private space: Space
   private rocket = new Rocket()
   private effects = new Effects()
+  private wrecks = new Wrecks()
   private zip: Zip
   private sound?: Sound
   private haptics = new Haptics(document.getElementById('thumbs')!)
@@ -69,7 +72,7 @@ export class Game {
   private muted = readMuted()
   private calm = matchMedia('(prefers-reduced-motion: reduce)')
   private options = new URLSearchParams(location.search)
-  private things = { saucers: new Map<number, Group>(), loot: new Map<number, Group>(), shots: new Map<number, Group>() }
+  private things = { saucers: new Map<number, Group>(), loot: new Map<number, Group>(), shots: new Map<number, Group>(), discs: new Map<number, Group>(), pins: new Map<number, Group>() }
   private flag = marker()
 
   /** The best when this run began. */
@@ -81,6 +84,8 @@ export class Game {
   private flown = 0
   private later = 0
   private hold = 0
+  /** For where the planets are. */
+  private seed = 0
   private time = 0
   private since = 0
   private last = 0
@@ -103,7 +108,7 @@ export class Game {
     const canvas = app.querySelector('canvas')!
     this.stage = new Stage(canvas)
     this.zip = new Zip(document.getElementById('zip') as HTMLCanvasElement)
-    this.stage.scene.add(space.root, this.effects.root, this.rocket.root, this.flag)
+    this.stage.scene.add(space.root, this.effects.root, this.wrecks.root, this.rocket.root, this.flag)
     this.stage.key.color.set('#ffe2b8'); this.stage.key.intensity = 3.4
     this.stage.fill.color.set('#8fc4d6'); this.stage.fill.groundColor.set('#2b3a55'); this.stage.fill.intensity = 1
 
@@ -178,12 +183,13 @@ export class Game {
   }
   private launch() {
     const { options } = this, number = (key: string) => Math.max(0, Number(options.get(key)) || 0), at = number('at')
-    const run = this.run = new Run(number('seed') || Math.floor(Math.random() * 1e9), e => this.hear(e), at)
+    this.seed = number('seed') || Math.floor(Math.random() * 1e6)
+    const run = this.run = new Run(this.seed, e => this.hear(e), at)
     run.row = Math.min(TUNE.row, Math.trunc(number('row')))
     this.goal = this.best; this.passed = false; this.owed = this.later = this.hold = this.jolt = this.lean = 0
     this.flown = at ? RISE : 0
     this.was = { along: run.along, across: run.across }; this.face = { mood: 'open', until: 0 }
-    this.effects.clear(); this.rocket.fly(false); this.rocket.root.visible = true; this.toast('')
+    this.effects.clear(); this.wrecks.clear(); this.rocket.fly(false); this.rocket.root.visible = true; this.toast('')
     this.set('playing'); this.input.clear(); this.sound?.setActive(true); this.sound?.launch()
     ;(document.activeElement as HTMLElement | null)?.blur()
     if (!at) this.effects.burst(toScreen(this.way, GROUND, 0), ['#ff9a2e', '#ffc531', '#fff6e4'])
@@ -216,8 +222,13 @@ export class Game {
     if (event.type === 'zap') sound?.zap()
     else if (event.type === 'dry') sound?.dry()
     else if (event.type === 'miss') { if (!run.row) sound?.miss() }
-    else if (event.type === 'unpick') {
-      effects.burst(spot(event.saucer), ['#cfd4da', '#e9ecf0', '#fdf3dd', '#7bd455'])
+    else if (event.type === 'stop') { sound?.clack(); effects.bounce(spot(event), toScreen(way, 1, 0)) }
+    else if (event.type === 'warn') sound?.warn()
+    else if (event.type === 'pins') sound?.pins()
+    else if (event.type === 'unpick' || event.type === 'open') {
+      const { saucer: s } = event, { x, y } = toScreen(way, -s.speed, 0)
+      effects.burst(spot(s), ['#cfd4da', '#fdf3dd', '#c33d52', '#fdf3dd'], event.type === 'open' ? 0.5 : 0.8)
+      if (event.type === 'unpick') this.wrecks.add(spot(s), x, y)
       sound?.unpick(event.row); feel('happy', 0.5)
       if (event.row) haptics.play(FEEL.hit) // not for a Cosmic Stitch, which has its own
       if (event.row === TUNE.row && run.tally.stitches === 0) this.toast('Five in a row!')
@@ -265,7 +276,7 @@ export class Game {
     stage.shine(eye.x, eye.y, Math.max(short, long) * 1.08)
     stage.sky.high.set(SKY.high); stage.sky.low.set(SKY.near).lerp(LOW.set(SKY.low), smooth(20, 260, distance))
     this.input.scale = short / (up ? width : height)
-    this.space.update({ way, distance, time, calm, middle, long, wide: short, away })
+    this.space.update({ way, seed: this.seed, distance, time, calm, middle, long, wide: short, away })
 
     // Thimble.
     const ahead = toScreen(way, 1, 0), at = toScreen(way, along - 1.74, across), lit = !!run && !run.end && !run.dry, low = !!run && !run.end && run.fuel < TUNE.tank * 0.25
@@ -280,12 +291,25 @@ export class Game {
     rocket.root.visible = calm || !run?.safe || run.safe * 9 % 1 < 0.7
     if (lit && dt) effects.exhaust(toScreen(way, along - 1.5, across), ahead, dt)
     else if (run && !run.end && run.dry && Math.random() < dt * 7) effects.cough(toScreen(way, along - 1.5, across), ahead)
-    effects.update(dt)
+    effects.update(dt); this.wrecks.update(dt)
 
     // Everyone else.
-    this.show('saucers', run?.saucers ?? [], s => saucer(s.cargo), (g, s) => {
-      const { x, y } = toScreen(way, s.along - s.speed * late, s.across), bob = calm ? 0 : Math.sin(time * 3 + s.id)
-      g.position.set(x, y + bob * 0.08, 0); g.rotation.set(0.24, 0, bob * 0.07)
+    this.show('saucers', run?.saucers ?? [], s => saucer(s.cargo, s.hover), (g, s) => {
+      const on = s.along - s.speed * late, { x, y } = toScreen(way, on, track(s, on)), bob = calm ? 0 : Math.sin(time * 3 + s.id), aim = Math.max(0, s.aim) / TUNE.warn, ship = g.userData as Ship
+      // It tips into its turns, and shakes when it's about to fire.
+      const turn = s.sway ? toScreen(way, 0, track(s, on - 1) - track(s, on)).x : 0, shake = aim && !calm ? 0.09 * Math.sin(time * 70) : 0
+      g.position.set(x + shake, y + bob * 0.08, 0); g.rotation.set(0.24, 0, bob * 0.07 - turn * 0.35)
+      ship.whole.visible = !s.open; ship.half.visible = s.open; ship.pins.visible = aim > 0
+      // Pins slide out of the front, whichever side that is.
+      if (aim) { const out = 1.9 - aim * 1.2; ship.pins.rotation.z = -tilt(way); ship.pins.position.set(way === 'up' ? 0 : -out, way === 'up' ? -out : 0, 0.2) }
+    })
+    this.show('discs', run?.discs ?? [], d => coat(d.id, d.size), (g, d) => {
+      const { x, y } = toScreen(way, d.along - d.speed * late, d.across), t = calm ? d.phase : time * 0.8 + d.phase
+      g.position.set(x, y, 0); g.rotation.set(0.42 * Math.sin(t * 1.3), 0.42 * Math.cos(t), 0); g.children[0]!.rotation.z = t * (d.id % 2 ? 0.9 : -0.9)
+    })
+    this.show('pins', run?.pins ?? [], pin, (g, p) => {
+      const { x, y } = toScreen(way, p.along - TUNE.pin * late, p.across + p.aside * late), go = toScreen(way, -TUNE.pin, p.aside)
+      g.position.set(x, y, 0.2); g.rotation.z = Math.atan2(go.y, go.x) + Math.PI / 2
     })
     this.show('loot', run?.loot ?? [], l => { const g = cargo(l.cargo); g.userData = { born: time, drop: l.along < LONG ? DROP : 0 }; g.scale.setScalar(1.2); return g }, (g, l) => {
       const { x, y } = toScreen(way, l.along - l.speed * late, l.across), { born, drop } = g.userData as { born: number; drop: number }
