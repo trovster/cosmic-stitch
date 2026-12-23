@@ -1,0 +1,157 @@
+@import '@fontsource-variable/grandstander/index.css';
+
+:root {
+  --petrol: #0f2a3a;
+  --ink: #16303f;
+  --cream: #fff3dc;
+  --gold: #ffc531;
+  --felt: url('/assets/textures/felt.webp');
+  --top: env(safe-area-inset-top, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --left: env(safe-area-inset-left, 0px);
+  font: 600 17px/1.35 'Grandstander Variable', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--petrol);
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; height: 100dvh; margin: 0; overflow: hidden; }
+body { overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#app { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+.standalone #app { position: absolute; height: var(--app-h, 100%); }
+#scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+h1, h2, p, dl, dd { margin: 0; }
+svg { display: block; }
+.sprite { position: absolute; width: 0; height: 0; }
+[hidden] { display: none !important; }
+
+/* Pieces of felt, sewn on. */
+.patch, button, .key { background: var(--piece) var(--felt) 0 0 / 200px; background-blend-mode: soft-light; }
+.patch { --piece: var(--cream); position: relative; border-radius: 26px; box-shadow: inset 0 1px 2px rgb(255 255 255 / 0.8), 0 3px 0 rgb(0 0 0 / 0.16), 0 12px 28px rgb(0 0 0 / 0.38); }
+.patch::after, .big::after { content: ''; position: absolute; inset: 6px; border: 2px dashed rgb(217 110 20 / 0.65); border-radius: 20px; pointer-events: none; }
+button {
+  --piece: var(--cream);
+  position: relative; display: grid; place-items: center; font: inherit; color: var(--ink); border: 0; padding: 0; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.6), inset 0 -4px 6px rgb(0 0 0 / 0.14), 0 3px 0 rgb(0 0 0 / 0.22), 0 7px 16px rgb(0 0 0 / 0.34);
+  transition: translate 0.09s, scale 0.09s, box-shadow 0.09s, filter 0.15s;
+}
+button:hover { filter: brightness(1.04); }
+button:active { translate: 0 2px; scale: 0.97; box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.25), 0 1px 0 rgb(0 0 0 / 0.22), 0 3px 8px rgb(0 0 0 / 0.3); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.big { --piece: var(--gold); min-width: 190px; min-height: 60px; padding: 9px 38px 7px; border-radius: 32px; font-size: 25px; font-weight: 800; }
+.big::after { border-color: rgb(22 48 63 / 0.45); border-radius: 26px; inset: 5px; }
+.small { min-height: 48px; padding: 7px 22px 5px; border-radius: 24px; font-size: 18px; font-weight: 700; }
+.round { width: 50px; height: 50px; border-radius: 50%; }
+.round svg { width: 28px; height: 28px; }
+
+/* Title */
+#title { position: absolute; inset: 0; pointer-events: none; text-align: center; transition: opacity 0.3s, visibility 0.3s; }
+#title button { pointer-events: auto; }
+/* Loading, the logo is where it is in the launch image: the middle. Then it moves over to make room for Thimble. */
+.logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(78vw, 460px, 90vh); height: auto; transition: left 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s, top 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s, width 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s; }
+.choose { position: absolute; display: grid; justify-items: center; gap: 10px; opacity: 0; transition: opacity 0.6s 0.7s; color: #fff; }
+.line { font-size: 21px; font-weight: 700; color: #ffe7b0; text-shadow: 0 1px 2px rgb(6 20 30 / 0.9), 0 0 10px rgb(6 20 30 / 0.7); }
+#best { min-height: 1.35em; font-weight: 700; text-shadow: 0 1px 3px rgb(6 20 30 / 0.8); }
+#app:not(:has(#splash:not(.done))) .choose { opacity: 1; }
+[data-way='right'] { --logo: min(52vw, 560px, 82vh); }
+[data-way='right'] .choose { left: 44%; right: calc(8px + var(--right)); top: calc(39% + var(--logo) * 0.3 + 6px); }
+[data-way='right']:not(:has(#splash:not(.done))) .logo { left: calc(72% - var(--right) / 2); top: 39%; width: var(--logo); }
+[data-way='up'] { --logo: min(86vw, 520px, 42vh); }
+[data-way='up'] .choose { left: 12px; right: 12px; bottom: calc(clamp(12px, 3vh, 40px) + var(--bottom)); }
+[data-way='up']:not(:has(#splash:not(.done))) .logo { top: calc(var(--top) + 3vh + var(--logo) * 0.3); width: var(--logo); }
+/* Below the round buttons, where there isn't room beside them. */
+@media (max-width: 760px) { [data-way='up']:not(:has(#splash:not(.done))) .logo { top: calc(var(--top) + 58px + var(--logo) * 0.3); } }
+#app:not([data-state='title']) #title { opacity: 0; visibility: hidden; }
+
+/* Playing */
+#hud { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.25s, visibility 0.25s; }
+#app:not([data-state='playing'], [data-state='ended']) #hud { opacity: 0; visibility: hidden; }
+.score { position: absolute; left: calc(18px + var(--left)); top: calc(14px + var(--top)); color: #fff; text-shadow: 0 2px 0 rgb(6 20 30 / 0.55), 0 0 12px rgb(6 20 30 / 0.6); line-height: 1; }
+.score strong { display: block; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#tin { display: flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 30px; line-height: 1; }
+#tin svg { width: 30px; height: 30px; color: var(--gold); }
+#tin b { padding-top: 5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#tin[data-empty] { animation: rattle 0.4s linear infinite; }
+#tin[data-empty] svg { opacity: 0.45; }
+@keyframes rattle { 25% { translate: -2px 1px; rotate: -5deg; } 75% { translate: 2px -1px; rotate: 5deg; } }
+#zip { position: absolute; left: calc(210px + var(--left)); top: calc(18px + var(--top)); width: 260px; height: 46px; }
+[data-way='up'] #zip { left: calc(96px + var(--left)); top: calc(62px + var(--top)); width: 226px; height: 40px; }
+.top { position: absolute; top: calc(14px + var(--top)); right: calc(14px + var(--right)); display: flex; gap: 12px; }
+#app:not([data-state='playing']) #pause { display: none; }
+.off, [aria-pressed='true'] .on { display: none; }
+[aria-pressed='true'] .off { display: block; }
+
+#toast { position: absolute; left: 0; right: 0; top: 24%; text-align: center; color: var(--gold); font-size: clamp(30px, 6vw, 46px); font-weight: 800; text-shadow: 0 3px 0 rgb(6 20 30 / 0.8), 0 0 22px rgb(6 20 30 / 0.6); opacity: 0; scale: 0.7; transition: opacity 0.18s, scale 0.3s cubic-bezier(0.3, 1.8, 0.6, 1); }
+#toast[data-show] { opacity: 1; scale: 1; }
+#hint { position: absolute; left: 50%; translate: -50%; bottom: calc(24px + var(--bottom)); width: max-content; max-width: calc(100% - 32px); padding: 9px 20px 7px; border-radius: 24px; background: rgb(8 28 40 / 0.78); color: #fff; font-size: clamp(15px, 4.2vw, 18px); text-align: center; opacity: 0; transition: opacity 0.3s; }
+#hint[data-show] { opacity: 1; }
+#hint:empty { display: none; }
+
+/* A drag on the left half steers and the right half zaps. The button only shows where. */
+#thumbs { display: none; position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+.touch #thumbs { display: block; }
+.key { --piece: rgb(255 243 220 / 0.9); position: absolute; bottom: calc(22px + var(--bottom)); width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); opacity: 0.86; box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.6), inset 0 -4px 6px rgb(0 0 0 / 0.14), 0 6px 16px rgb(0 0 0 / 0.32); transition: scale 0.08s, opacity 0.1s; }
+.key svg { width: 42px; height: 42px; }
+.key.zap { --piece: var(--gold); right: calc(20px + var(--right)); width: 92px; height: 92px; }
+.key.zap svg { width: 54px; height: 54px; }
+.key.held { scale: 0.92; opacity: 1; box-shadow: inset 0 4px 9px rgb(0 0 0 / 0.3), 0 2px 6px rgb(0 0 0 / 0.3); }
+.touch #hint { bottom: calc(136px + var(--bottom)); }
+@media (min-aspect-ratio: 1) { .touch #hint { bottom: calc(24px + var(--bottom)); max-width: calc(100% - 440px); } }
+
+/* Cards */
+.screen { position: absolute; inset: 0; display: flex; padding: calc(14px + var(--top)) calc(14px + var(--right)) calc(14px + var(--bottom)) calc(14px + var(--left)); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+/* Visible at once, so its button can take the focus. */
+#app[data-state='results'] #results, #app[data-state='paused'] #paused { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+#paused { background: rgb(6 20 30 / 0.5); }
+.card { margin: auto; width: min(100%, 400px); max-height: 100%; overflow-y: auto; padding: 24px 26px 26px; text-align: center; }
+#app[data-state='results'] .card { animation: pop 0.35s cubic-bezier(0.3, 1.5, 0.6, 1); }
+@media (min-aspect-ratio: 1) { #results .card { margin-right: max(4vw, 10px); } }
+@media (max-aspect-ratio: 1) { #results .card { margin-top: max(9vh, 70px); max-height: calc(100% - max(9vh, 70px)); } }
+@keyframes pop { from { scale: 0.8; rotate: -3deg; } }
+h2 { font-size: 34px; font-weight: 800; line-height: 1.1; color: #b4500c; }
+.far { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; margin: 10px 0 4px; }
+.far strong { font-size: 60px; font-weight: 800; line-height: 1.05; }
+.far em { padding: 6px 14px 4px; border-radius: 16px; background: var(--gold); font-style: normal; font-weight: 800; rotate: 4deg; }
+.card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; margin: 6px 0 18px; text-align: left; }
+.card dl div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0 5px; border-top: 2px dotted rgb(22 48 63 / 0.22); }
+.card dt { color: #4f6773; }
+.card dd { font-weight: 800; text-align: right; }
+.card .how { grid-template-columns: 1fr; margin: 12px 0 10px; }
+.card .big, .card .small { width: 100%; }
+#paused p { margin-bottom: 16px; }
+#paused .small { margin-top: 14px; }
+.for-touch, .touch .for-keys { display: none !important; }
+.touch .for-touch { display: grid !important; }
+kbd { display: inline-block; min-width: 1.8em; padding: 2px 0.45em 0; border: 1px solid rgb(22 48 63 / 0.3); border-bottom-width: 3px; border-radius: 7px; background: #fffaf0; font: inherit; font-size: 15px; text-align: center; }
+@media (min-width: 700px) and (min-height: 700px) { .line { font-size: 26px; } .card, #go { zoom: 1.2; } }
+@media (max-height: 480px) {
+  /* Under the buttons, behind Thimble, instead of over the top of the strip. */
+  [data-way='right'] #zip { left: calc(14px + var(--left)); top: calc(94px + var(--top)); width: 192px; height: 34px; }
+  .choose { gap: 5px; }
+  .card { width: min(58vw, 520px); padding: 16px 24px 18px; }
+  .far { margin: 0; } .far strong { font-size: 44px; }
+  .card dl { margin: 4px 0 10px; }
+  #results dl { grid-template-columns: repeat(4, auto); }
+  #results dl div { flex-direction: column; gap: 0; align-items: center; }
+  h2 { font-size: 28px; }
+  .big { min-height: 48px; }
+  #paused .small { margin-top: 8px; min-height: 42px; }
+  .card .how { margin: 6px 0; }
+}
+
+/* A cloth with a scalloped edge is drawn up over the picture, then off the top. */
+#wipe { position: absolute; left: 0; right: 0; top: -40px; bottom: -40px; background: #17465c var(--felt) 0 0 / 300px; background-blend-mode: soft-light; translate: 0 105%; visibility: hidden; pointer-events: none;
+  -webkit-mask: radial-gradient(circle at 50% 100%, #000 69%, transparent 71%) 0 0 / 60px 30px repeat-x, linear-gradient(#000 0 0) 0 29px / 100% calc(100% - 58px) no-repeat, radial-gradient(circle at 50% 0, #000 69%, transparent 71%) 0 100% / 60px 30px repeat-x;
+  mask: radial-gradient(circle at 50% 100%, #000 69%, transparent 71%) 0 0 / 60px 30px repeat-x, linear-gradient(#000 0 0) 0 29px / 100% calc(100% - 58px) no-repeat, radial-gradient(circle at 50% 0, #000 69%, transparent 71%) 0 100% / 60px 30px repeat-x; }
+#wipe[data-on='in'] { visibility: visible; translate: 0 0; transition: translate 0.4s cubic-bezier(0.5, 0, 0.3, 1); }
+#wipe[data-on='out'] { visibility: hidden; translate: 0 -105%; transition: translate 0.45s cubic-bezier(0.6, 0, 0.6, 1) 0.05s, visibility 0s 0.5s; }
+
+.stats { position: absolute; left: calc(8px + var(--left)); bottom: calc(8px + var(--bottom)); padding: 4px 8px; border-radius: 6px; background: rgb(0 0 0 / 0.55); color: #fff; font: 12px/1.4 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-property: opacity, visibility !important; animation: none !important; }
+  #wipe { translate: 0 0; opacity: 0; }
+  #wipe[data-on='in'] { opacity: 1; transition: opacity 0.35s; }
+  #wipe[data-on='out'] { translate: 0 0; opacity: 0; transition: opacity 0.35s, visibility 0s 0.4s !important; }
+  button:active { scale: 1; }
+}
