@@ -1,0 +1,7 @@
+{
+  "name": "cosmic-stitch",
+  "description": "Sew long, aliens.",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module"
+}
