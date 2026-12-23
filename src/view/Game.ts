@@ -121,7 +121,7 @@ export class Game {
     if (matchMedia('(pointer: coarse)').matches || this.options.has('touch')) app.classList.add('touch')
 
     const { signal } = this.controller, on = (id: string, act: () => void) => document.getElementById(id)!.addEventListener('click', act, { signal })
-    on('go', () => this.go()); on('again', () => this.go()); on('restart', () => this.go()); on('resume', () => this.resume()); on('pause', () => this.pause()); on('mute', () => this.mute())
+    on('go', () => this.go()); on('again', () => this.go()); on('restart', () => this.go()); on('home', () => this.home()); on('leave', () => this.home()); on('resume', () => this.resume()); on('pause', () => this.pause()); on('mute', () => this.mute())
     for (const type of ['keydown', 'click', 'pointerup'] as const) addEventListener(type, () => this.wake(), { signal })
     addEventListener('blur', () => this.pause(), { signal })
     addEventListener('pagehide', () => this.keep(), { signal })
@@ -130,8 +130,7 @@ export class Game {
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(canvas)
     if (this.options.has('stats')) { this.stats = document.createElement('div'); this.stats.className = 'stats'; app.append(this.stats) }
     this.showMute(); this.haptics.button(this.ui.go); this.haptics.button(this.ui.again)
-    this.ui.best.textContent = this.best ? `Best ${metres(this.best)}` : ''
-    this.fit()
+    this.showBest(); this.fit()
     if (['seed', 'at', 'row'].some(k => this.options.has(k))) this.launch()
   }
   private start(ready: () => void) {
@@ -172,6 +171,7 @@ export class Game {
     if (this.state !== 'paused') this.sound.setActive(true)
   }
   private mute() { this.muted = !this.muted; saveMuted(this.muted); this.wake(); this.sound?.setMuted(this.muted); this.showMute() }
+  private showBest() { this.ui.best.textContent = this.best ? `Best ${metres(this.best)}` : '' }
   private showMute() { this.ui.mute.setAttribute('aria-pressed', String(this.muted)) }
 
   private go() {
@@ -179,7 +179,18 @@ export class Game {
     this.wake()
     // From the title it simply takes off. Any other time, a cloth covers the change.
     if (this.state === 'title') { this.launch(); return }
-    this.leaving = { at: this.time + WIPE, then: () => this.launch() }; this.ui.wipe.dataset.on = 'in'
+    this.cover(() => this.launch())
+  }
+  private cover(then: () => void) { this.leaving = { at: this.time + WIPE, then }; this.ui.wipe.dataset.on = 'in' }
+  /** Back to Earth, for the opening screen. Everything that was out there goes with the run. */
+  private home() {
+    if (this.leaving) return
+    this.haptics.stop()
+    this.cover(() => {
+      this.run = undefined; this.later = this.hold = this.jolt = this.lean = 0; this.face = { mood: 'open', until: 0 }
+      this.effects.clear(); this.wrecks.clear(); this.rocket.fly(false); this.toast(''); this.input.clear(); this.showBest()
+      this.sound?.hum(0, false); this.sound?.setActive(true); this.set('title')
+    })
   }
   private launch() {
     const { options } = this, number = (key: string) => Math.max(0, Number(options.get(key)) || 0), at = number('at')
