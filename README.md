@@ -4,6 +4,10 @@
 
 > **Sew long, aliens.**
 
+[![Play Cosmic Stitch: The Little Lander Strikes Back](play-the-game.svg)](https://cosmic-stitch.games.trovster.com)
+<br>
+[Find out more](https://games.trovster.com/cosmic-stitch/)
+
 An endless space shooter, built with three.js. Thimble, the small knitted rocket from [Rocket Hop](https://rocket-hop.games.trovster.com/), takes off from a felt Earth with one tank of fuel and a tin of buttons to fire. It flies up on a tall screen and right on a wide one.
 
 **Every shot is a bet.** Buttons are your bullets, and you can only carry 30. Each flying saucer has something hanging underneath: a reel of thread, a tin of buttons or nothing. So choose who is worth a shot.
