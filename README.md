@@ -1,6 +1,6 @@
-# Cosmic Stitch: The Little Lander Strikes Back
-
 ![Cosmic Stitch: The Little Lander Strikes Back. Sew long, aliens.](public/assets/img/og-image.jpg)
+
+# Cosmic Stitch: The Little Lander Strikes Back
 
 > **Sew long, aliens.**
 
